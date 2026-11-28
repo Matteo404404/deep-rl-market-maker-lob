@@ -1,212 +1,90 @@
-# Deep Q-Learning Market Maker on a Synthetic Limit Order Book
+# Deep RL market maker on a synthetic limit order book
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
-[![Stable-Baselines3](https://img.shields.io/badge/Stable--Baselines3-2.x-green.svg)](https://stable-baselines3.readthedocs.io/)
-[![Gymnasium](https://img.shields.io/badge/Gymnasium-0.29+-orange.svg)](https://gymnasium.farama.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+A DQN agent (Stable-Baselines3) that adjusts the spread and skew of Avellaneda-Stoikov quotes on a simulated single-asset limit order book, evaluated against the plain Avellaneda-Stoikov (AS) policy. Everything runs on synthetic data; no market data is needed.
 
-> **A reinforcement-learning market maker that learns to quote bid/ask spreads on a synthetic limit order book, compared against an Avellaneda–Stoikov baseline.**
+## Result
 
-This repository implements a full RL pipeline for single-asset market making:
+From `data/processed/simulations/compare_results.json`: one episode per seed (up to 300 steps; it ends early if inventory passes 10), 50 seeds, using the two tracked models. Values are means across seeds (PnL std is across seeds).
 
-- A **Gymnasium-compatible LOB environment** with inventory and risk penalties  
-- An **Avellaneda–Stoikov (AS)** analytical market-making policy as a baseline  
-- A **DQN agent** (Stable-Baselines3) trained on the same environment  
-- A **comparison harness** that evaluates AS vs DQN with and without volatility features  
-- A **Streamlit dashboard** to visualize PnL, Sharpe/Sortino ratios, and inventory risk
+| Policy | PnL mean | PnL std | Sharpe | Sortino | Max drawdown | Inventory variance |
+|---|---:|---:|---:|---:|---:|---:|
+| AS | 6.20 | 103.55 | -0.45 | 0.44 | 79.54 | 9.24 |
+| DQN, no vol feature | -18.89 | 111.67 | -0.65 | -0.44 | 111.26 | 4.97 |
+| DQN, vol feature | 13.37 | 141.21 | -0.16 | 0.16 | 108.32 | 5.57 |
 
-The environment is fully synthetic—no real market data is required—making the project easy to reproduce and extend.[^as]
+No policy is clearly better: the differences in mean PnL are a small fraction of the spread across seeds. The DQN agents hold about half the inventory variance of AS, at the cost of larger drawdowns. An earlier version of this README reported a DQN Sharpe of 1.95 against 0.10 for AS; that figure could not be traced to any file in the repository or reproduced, so it was dropped.
 
-[^as]: For background on Avellaneda–Stoikov-style market making and RL approaches, see e.g. deep RL market-making papers using DQN and related methods.[^mm]
+## How it works
 
-[^mm]: Examples include recent work on RL-based market making that compares RL agents to analytical controls using PnL and Sharpe ratio as key metrics.[^mmref]
+- `envs/lob_simulator.py`: mid-price follows a GBM; market orders, background limit orders and cancellations arrive as Poisson processes. Each episode draws its volatility from five regimes (sigma 0.008 to 0.045), so the `sigma` in the config only sets the default for the vol feature and the AS quotes.
+- `envs/market_making_env.py`: Gymnasium env. Observation: mid-price, spread, depth on both sides, inventory, cash, unrealised PnL, time left, plus two volatility features when enabled. Action: 9 discrete moves that widen or narrow the spread multiplier and shift the skew applied to the AS quotes. Reward: spread revenue minus quadratic and linear inventory penalties, clipped to [-50, 50].
+- `policies/avellaneda_stoikov.py`: AS reservation price and half-spread, with a hard inventory cap.
+- `policies/rl_dqn_agent.py`: thin wrapper around SB3's DQN (MLP 256x256).
+- `experiments/train_dqn.py` and `experiments/compare_policies.py`: training and multi-seed evaluation.
+- `dashboard/app.py`: Streamlit view of `compare_results.json`.
 
----
+## Install
 
-## 📊 Results (fixed-sigma baseline)
-
-For the base configuration with constant volatility and 200k training timesteps, the learned DQN without volatility features outperforms the AS baseline on risk-adjusted returns:
-
-| Policy        | PnL mean | PnL std | Sharpe | Sortino | MaxDD | Inventory variance |
-|--------------|---------:|--------:|-------:|--------:|------:|-------------------:|
-| **AS**       |  ≈ 35    |   ≈ 80  | 0.10   | 2.00    | ≈ 51  | ≈ 55               |
-| **DQN_no_vol** | ≈ 127   |  ≈ 150 | **1.95** | **3.13** | ≈ 93 | ≈ 70               |
-| **DQN_vol**  | ≈ 74     |  ≈ 135 | 0.74   | 1.29    | ≈ 90  | ≈ 110              |
-
-- **DQN_no_vol** achieves the best Sharpe and Sortino ratios, learning to exploit spread revenue while managing inventory better than AS.  
-- Adding a **volatility feature** from the QUANT1 GNN does not improve performance in this synthetic environment, highlighting a mismatch between the real-data-trained vol model and the simplified simulator.
-
-A second set of experiments introduces **stochastic volatility regimes** (low / mid / high sigma) to stress-test the policies. Under the harder regime setup, AS becomes competitive in mean PnL while the DQN agents trade more conservatively with lower inventory variance.
-
----
-
-## 🏗 Architecture
-
-```text
-Synthetic LOB Simulator (single asset)
-  └── MarketMakingEnv (Gymnasium Env)
-        -  State: mid-price, spread, depth, inventory, cash, unrealized PnL,
-                 time-to-maturity, optional vol + systemic features
-        -  Action: 9 discrete combinations of spread and skew adjustments
-        -  Reward: spread revenue – quadratic + linear inventory penalties
-
-Baselines
-  ├── Avellaneda–Stoikov quoting policy
-  └── DQN agent (Stable-Baselines3)
-        -  Policy: MLP
-        -  Replay buffer, epsilon-greedy exploration
-        -  Target network, double DQN
-
-Experiments
-  ├── train_dqn.py          → train DQN on MarketMakingEnv
-  └── compare_policies.py   → evaluate AS vs DQN across multiple seeds
-
-Visualization
-  └── dashboard/app.py      → Streamlit dashboard for PnL / Sharpe / inventory risk
-```
-
----
-
-## 📁 Project Structure
-
-```text
-QUANT2/
-├── configs/
-│   └── dqn_default.yaml            # Environment + DQN hyperparameters
-│
-├── data/
-│   └── processed/
-│       └── simulations/
-│           ├── dqn_mm_final.zip    # Final DQN checkpoint (no_vol)
-│           ├── best_model_no_vol.zip
-│           ├── best_model_vol.zip
-│           └── compare_results.json  # AS vs DQN_no_vol vs DQN_vol metrics
-│
-├── src/
-│   ├── envs/
-│   │   ├── lob_simulator.py        # Synthetic LOB simulator with vol regimes
-│   │   └── market_making_env.py    # Gymnasium Env (reward + observation)
-│   │
-│   ├── policies/
-│   │   ├── avellaneda_stoikov.py   # Analytical MM baseline
-│   │   └── rl_dqn_agent.py         # Thin wrapper around SB3 DQN
-│   │
-│   └── experiments/
-│       ├── train_dqn.py            # Training script
-│       └── compare_policies.py     # Multi-seed evaluation script
-│
-├── dashboard/
-│   └── app.py                      # Streamlit dashboard
-│
-├── requirements.txt
-└── README.md
-```
-
----
-
-## 🚀 Quickstart
-
-### 1. Install dependencies
+Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/QUANT2.git
-cd QUANT2
-
-pip install -r requirements.txt
+git clone https://github.com/Matteo404404/deep-rl-market-maker-lob.git
+cd deep-rl-market-maker-lob
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
 ```
 
-Key libraries:
+This pulls in PyTorch through Stable-Baselines3. Run all commands below from the repository root, since input and output paths are relative to it.
 
-- `stable-baselines3` (DQN implementation)[^sb3]
-- `gymnasium` (environment API)[^gym]
-- `numpy`, `pandas`, `matplotlib`, `seaborn`
-- `streamlit` (dashboard)
+## Run
 
-[^sb3]: Stable-Baselines3 docs provide DQN hyperparameter and reward-scaling tips for custom environments.[^sb3ref]
-
-[^gym]: Gymnasium defines the `Env` interface and the `reset`/`step` signatures used here.[^gymref]
-
-### 2. Set `PYTHONPATH`
-
-From the repo root:
+Evaluate the tracked models and rewrite `compare_results.json` (about 20 seconds on a CPU):
 
 ```bash
-export PYTHONPATH="$(pwd):/home/plugga404/Documents/VS files/QUANTS/QUANT1/src"
+python -m rl_market_maker.experiments.compare_policies --seeds 50
 ```
 
-Adjust the second path if QUANT1 (the Optiver GNN project) lives elsewhere. The volatility model from QUANT1 is optional; the environment will fall back to a stub vol model if not available.
-
-### 3. Train the DQN agent
-
-```bash
-python src/experiments/train_dqn.py --config configs/dqn_default.yaml
-```
-
-This will:
-
-- Instantiate `MarketMakingEnv` with parameters from the YAML config  
-- Train a DQN agent for `training.total_timesteps` (default: 200,000)  
-- Evaluate the trained policy on a fixed evaluation seed  
-- Save the final model to `data/processed/simulations/dqn_mm_final.zip` and the best checkpoint to `best_model_no_vol.zip`
-
-Training logs (episode reward, loss, epsilon) are written to `data/processed/simulations/tb_logs/` for TensorBoard.
-
-### 4. Evaluate AS vs DQN (multi-seed)
-
-```bash
-python src/experiments/compare_policies.py --config configs/dqn_default.yaml --seeds 5
-```
-
-This script:
-
-- Runs **AS**, **DQN_no_vol**, and **DQN_vol** over `N` random seeds  
-- Collects per-episode PnL trajectories for each policy  
-- Computes summary statistics: PnL mean/std, Sharpe, Sortino, max drawdown, inventory variance  
-- Writes results to `data/processed/simulations/compare_results.json` and prints a formatted table in the terminal
-
----
-
-## 📈 Dashboard
-
-Launch the dashboard to explore results interactively:
+Open the dashboard:
 
 ```bash
 streamlit run dashboard/app.py
 ```
 
-Views:
+Train both DQN variants with `configs/dqn_default.yaml` (200k steps each):
 
-- **Performance:** bar charts of Sharpe and Sortino by policy, PnL distributions, drawdowns  
-- **Inventory risk:** average inventory variance and terminal inventory by policy  
-- **Raw results:** table of per-seed metrics
+```bash
+python -m rl_market_maker.experiments.train_dqn --no-vol
+python -m rl_market_maker.experiments.train_dqn
+```
 
----
+Each run writes `best_model_no_vol.zip` or `best_model_vol.zip` (best evaluation checkpoint, the file `compare_policies` loads), a `dqn_mm_*_final.zip`, periodic checkpoints and TensorBoard logs to `data/processed/simulations/`. Training overwrites the tracked models.
 
-## 🔍 Implementation Notes
+Tests:
 
-- **Reward shaping:** The reward includes
-  - spread revenue on filled volume  
-  - a **quadratic inventory penalty** (`inv_penalty_alpha * inv²`)  
-  - a **linear adverse selection penalty** (`inv_penalty_beta * |inv|`)  
-  Clipping to a bounded range stabilizes DQN training, as recommended in SB3 tips.[^sb3tips]
+```bash
+pip install pytest
+pytest
+```
 
-- **Volatility regimes:** In some experiments, the LOB simulator samples a volatility regime (low/mid/high sigma) per episode. This is used to test robustness; the main headline results are reported in the fixed-sigma configuration.
+## Layout
 
-- **Volatility features:** When available, the vol model from QUANT1 provides a `vol_forecast` and optional systemic risk score. These are appended to the observation vector. In the current synthetic environment, this additional signal does **not** improve performance, which is discussed in the results.
+```text
+configs/dqn_default.yaml          env, agent and training settings
+dashboard/app.py                  Streamlit dashboard
+data/processed/simulations/       tracked models and compare_results.json
+src/rl_market_maker/
+  envs/                           LOB simulator and Gymnasium env
+  integration/volatility_model.py constant volatility placeholder
+  policies/                       AS policy and DQN wrapper
+  experiments/                    train_dqn.py, compare_policies.py
+  utils/                          config loading and metrics
+tests/test_env.py                 seeding and observation tests
+```
 
----
+## Limits
 
-## 🧪 Possible Extensions
-
-If you want to take this further:
-
-- Replace the synthetic LOB simulator with a **replay-based environment** using real LOB data  
-- Try alternative RL algorithms (e.g. C51, QR-DQN, PPO) and compare against DQN  
-- Model multiple correlated assets and extend the AS baseline to a **multi-asset** setting  
-- Add **transaction cost modeling** (fees, rebates, inventory holding costs)
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License. See `LICENSE` for details.
+- The "vol feature" is a placeholder. `VolatilityModel` returns the config `sigma` (0.02) as a constant, so the vol variant sees no information about the current regime, and after the first step the AS quotes use sigma 0.02 whatever the regime. An adapter for the GraphSAGE model from the Optiver project was never wired in and has been removed.
+- Sharpe and Sortino are computed per episode on step-to-step PnL changes and scaled by sqrt(252). The scaling has no calendar meaning here; read them as relative scores.
+- The simulator is stylised: no queue position, latency or fees, and the market maker's fills come only from the Poisson market-order flow.
+- 50 evaluation episodes are enough to show that the policies overlap, not to rank them.
