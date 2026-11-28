@@ -21,10 +21,7 @@ from rl_market_maker.utils.config import load_config
 
 def make_env(cfg: dict, seed: int, use_vol: bool) -> MarketMakingEnv:
     """Factory so train and eval envs are built identically."""
-    vol_model = VolatilityModel(
-        stub        = not use_vol,
-        default_vol = cfg["env"]["sim_kwargs"]["sigma"],
-    )
+    vol_model = VolatilityModel(default_vol=cfg["env"]["sim_kwargs"]["sigma"])
     return MarketMakingEnv(
         episode_steps     = cfg["env"]["episode_steps"],
         sim_kwargs        = {**cfg["env"]["sim_kwargs"], "seed": seed},

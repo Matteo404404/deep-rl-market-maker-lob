@@ -62,7 +62,7 @@ class MarketMakingEnv(gym.Env):
 
         self.sim = LOBSimulator(**(sim_kwargs or {}))
         self.as_policy = AvellanedaStoikov(**(as_kwargs or {}))
-        self.vol_model: VolatilityModel = vol_model or VolatilityModel(stub=True)
+        self.vol_model: VolatilityModel = vol_model or VolatilityModel()
 
         # action space: 9 discrete actions
         self.action_space = spaces.Discrete(9)

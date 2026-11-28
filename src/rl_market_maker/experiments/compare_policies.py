@@ -13,10 +13,7 @@ from rl_market_maker.utils.metrics import summarise
 
 
 def make_env(cfg: dict, seed: int, use_vol: bool) -> MarketMakingEnv:
-    vol_model = VolatilityModel(
-        stub=not use_vol,
-        default_vol=cfg["env"]["sim_kwargs"]["sigma"],
-    )
+    vol_model = VolatilityModel(default_vol=cfg["env"]["sim_kwargs"]["sigma"])
     return MarketMakingEnv(
         episode_steps=cfg["env"]["episode_steps"],
         sim_kwargs={**cfg["env"]["sim_kwargs"], "seed": seed},
