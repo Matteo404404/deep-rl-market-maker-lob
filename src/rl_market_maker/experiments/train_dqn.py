@@ -4,7 +4,7 @@ train_dqn.py
 Entry-point to train the DQN market maker.
 
 Usage:
-  python -m src.experiments.train_dqn --config configs/dqn_default.yaml
+  python -m rl_market_maker.experiments.train_dqn --config configs/dqn_default.yaml
 """
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ import random
 
 import numpy as np
 
-from src.envs.market_making_env import MarketMakingEnv
-from src.integration.volatility_model import VolatilityModel
-from src.policies.rl_dqn_agent import DQNMarketMaker
-from src.utils.config import load_config
+from rl_market_maker.envs.market_making_env import MarketMakingEnv
+from rl_market_maker.integration.volatility_model import VolatilityModel
+from rl_market_maker.policies.rl_dqn_agent import DQNMarketMaker
+from rl_market_maker.utils.config import load_config
 
 
 def make_env(cfg: dict, seed: int, use_vol: bool) -> MarketMakingEnv:

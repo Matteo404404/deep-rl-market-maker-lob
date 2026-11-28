@@ -5,10 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rl_market_maker"
 version = "0.1.0"
-description = "RL market making with learned volatility"
+description = "DQN market-making agent on a synthetic limit order book, compared with an Avellaneda-Stoikov baseline"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "gymnasium", "pyyaml", "matplotlib", "streamlit"]
+dependencies = [
+    "numpy",
+    "gymnasium",
+    "stable-baselines3>=2.0",
+    "tensorboard",
+    "pyyaml",
+    "matplotlib",
+    "streamlit",
+]
 
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
 include = ["rl_market_maker*"]

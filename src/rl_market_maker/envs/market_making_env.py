@@ -9,9 +9,9 @@ import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 
-from src.envs.lob_simulator import LOBSimulator, LOBState
-from src.policies.avellaneda_stoikov import AvellanedaStoikov
-from src.integration.volatility_model import VolatilityModel
+from rl_market_maker.envs.lob_simulator import LOBSimulator, LOBState
+from rl_market_maker.policies.avellaneda_stoikov import AvellanedaStoikov
+from rl_market_maker.integration.volatility_model import VolatilityModel
 
 
 class MarketMakingEnv(gym.Env):

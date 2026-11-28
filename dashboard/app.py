@@ -1,6 +1,6 @@
 """
 app.py — Streamlit dashboard for RL Market Maker results.
-Run: PYTHONPATH=. streamlit run dashboard/app.py
+Run from the repo root: streamlit run dashboard/app.py
 """
 import json
 import numpy as np

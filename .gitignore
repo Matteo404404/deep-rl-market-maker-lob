@@ -12,9 +12,6 @@ data/processed/simulations/dqn_mm_*_steps.zip
 data/processed/simulations/tb_logs/
 data/processed/simulations/evaluations.npz
 
-# Duplicate package folders (only src/ is canonical)
-rl_market_maker/
-
 # Conflict files
 *.conflict1
 *.conflict2

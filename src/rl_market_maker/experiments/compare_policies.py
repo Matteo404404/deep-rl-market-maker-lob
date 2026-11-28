@@ -4,12 +4,12 @@ import json
 import numpy as np
 from pathlib import Path
 
-from src.envs.market_making_env import MarketMakingEnv
-from src.integration.volatility_model import VolatilityModel
-from src.policies.avellaneda_stoikov import AvellanedaStoikov
-from src.policies.rl_dqn_agent import DQNMarketMaker
-from src.utils.config import load_config
-from src.utils.metrics import summarise
+from rl_market_maker.envs.market_making_env import MarketMakingEnv
+from rl_market_maker.integration.volatility_model import VolatilityModel
+from rl_market_maker.policies.avellaneda_stoikov import AvellanedaStoikov
+from rl_market_maker.policies.rl_dqn_agent import DQNMarketMaker
+from rl_market_maker.utils.config import load_config
+from rl_market_maker.utils.metrics import summarise
 
 
 def make_env(cfg: dict, seed: int, use_vol: bool) -> MarketMakingEnv:

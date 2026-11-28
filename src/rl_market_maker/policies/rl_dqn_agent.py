@@ -18,7 +18,7 @@ from stable_baselines3 import DQN
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.callbacks import EvalCallback, CheckpointCallback
 
-from src.envs.market_making_env import MarketMakingEnv
+from rl_market_maker.envs.market_making_env import MarketMakingEnv
 
 
 class DQNMarketMaker:
