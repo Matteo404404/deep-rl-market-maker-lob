@@ -111,19 +111,14 @@ class LOBSimulator:
     # Public API
     # ------------------------------------------------------------------
 
+    # Per-episode volatility regimes; the sigma passed to __init__ is overwritten on reset.
+    _REGIMES = [0.008, 0.014, 0.020, 0.030, 0.045]
+
     def reset(self, seed: Optional[int] = None) -> LOBState:
-
-        import numpy as np
-        _REGIMES = [0.008, 0.014, 0.020, 0.030, 0.045]
-        rng = np.random.default_rng(seed)
-        self.sigma = float(rng.choice(_REGIMES))
-
-        import random
-        _REGIMES = [0.008, 0.014, 0.020, 0.030, 0.045]
-        self.sigma = random.choice(_REGIMES)
-        """Reset the simulator to its initial state."""
+        """Reset the simulator and draw this episode's volatility regime."""
         if seed is not None:
             self.rng = np.random.default_rng(seed)
+        self.sigma = float(self.rng.choice(self._REGIMES))
         self.mid_price          = self.initial_price
         self.step               = 0
         self._order_id_counter  = 0

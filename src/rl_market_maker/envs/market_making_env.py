@@ -96,8 +96,12 @@ class MarketMakingEnv(gym.Env):
         seed: Optional[int] = None,
         options: Optional[dict] = None,
     ) -> tuple[np.ndarray, dict]:
-        super().reset(seed=seed or self._seed)
-        lob = self.sim.reset(seed=seed or self._seed)
+        if seed is None:
+            # Seed only the first reset; later episodes continue the RNG stream
+            # instead of replaying the same market path.
+            seed, self._seed = self._seed, None
+        super().reset(seed=seed)
+        lob = self.sim.reset(seed=seed)
         self._step = 0
         self._inventory = 0.0
         self._cash = 0.0
