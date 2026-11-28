@@ -9,10 +9,10 @@ From `data/processed/simulations/compare_results.json`: one episode per seed (up
 | Policy | PnL mean | PnL std | Sharpe | Sortino | Max drawdown | Inventory variance |
 |---|---:|---:|---:|---:|---:|---:|
 | AS | 6.20 | 103.55 | -0.45 | 0.44 | 79.54 | 9.24 |
-| DQN, no vol feature | -18.89 | 111.67 | -0.65 | -0.44 | 111.26 | 4.97 |
-| DQN, vol feature | 13.37 | 141.21 | -0.16 | 0.16 | 108.32 | 5.57 |
+| DQN, no vol feature | 3.65 | 194.36 | -0.42 | -0.07 | 128.35 | 7.05 |
+| DQN, vol feature | -14.48 | 126.73 | -0.54 | -0.10 | 103.85 | 6.04 |
 
-No policy is clearly better: the differences in mean PnL are a small fraction of the spread across seeds. The DQN agents hold about half the inventory variance of AS, at the cost of larger drawdowns. An earlier version of this README reported a DQN Sharpe of 1.95 against 0.10 for AS; that figure could not be traced to any file in the repository or reproduced, so it was dropped.
+No policy is clearly better: the differences in mean PnL are a small fraction of the spread across seeds. The DQN agents hold a quarter to a third less inventory variance than AS, at the cost of larger drawdowns and a wider spread of outcomes. Both tracked models were trained for 200k steps with the current code. An earlier version of this README reported a DQN Sharpe of 1.95 against 0.10 for AS; that figure could not be traced to any file in the repository or reproduced, so it was dropped.
 
 ## How it works
 
@@ -88,3 +88,7 @@ tests/test_env.py                 seeding and observation tests
 - Sharpe and Sortino are computed per episode on step-to-step PnL changes and scaled by sqrt(252). The scaling has no calendar meaning here; read them as relative scores.
 - The simulator is stylised: no queue position, latency or fees, and the market maker's fills come only from the Poisson market-order flow.
 - 50 evaluation episodes are enough to show that the policies overlap, not to rank them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
