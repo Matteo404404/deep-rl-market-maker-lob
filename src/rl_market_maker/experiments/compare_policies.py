@@ -6,7 +6,6 @@ from pathlib import Path
 
 from rl_market_maker.envs.market_making_env import MarketMakingEnv
 from rl_market_maker.integration.volatility_model import VolatilityModel
-from rl_market_maker.policies.avellaneda_stoikov import AvellanedaStoikov
 from rl_market_maker.policies.rl_dqn_agent import DQNMarketMaker
 from rl_market_maker.utils.config import load_config
 from rl_market_maker.utils.metrics import summarise
@@ -27,7 +26,7 @@ def make_env(cfg: dict, seed: int, use_vol: bool) -> MarketMakingEnv:
     )
 
 
-def run_episode_as(env: MarketMakingEnv, as_policy: AvellanedaStoikov) -> dict:
+def run_episode_as(env: MarketMakingEnv) -> dict:
     obs, _ = env.reset()
     pnl, inv, b_fills, a_fills = [], [], [], []
     done = False
@@ -68,10 +67,9 @@ def main(config_path: str, n_seeds: int = 5) -> None:
     for seed in range(n_seeds):
         print(f"  running seed {seed}...")
 
-        # AS baseline (no vol features needed)
+        # AS baseline: the env's own AS quotes with the neutral action
         env_as = make_env(cfg, seed=seed + 100, use_vol=False)
-        as_policy = AvellanedaStoikov(**cfg["env"]["as_kwargs"])
-        results["AS"].append(run_episode_as(env_as, as_policy))
+        results["AS"].append(run_episode_as(env_as))
 
         # DQN without vol features
         try:
