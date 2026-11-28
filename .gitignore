@@ -7,8 +7,10 @@ __pycache__/
 *.egg
 .eggs/
 
-# Model checkpoints and training artifacts (keep only final models)
-data/processed/simulations/dqn_mm_*_steps.zip
+# Training outputs. Only the two models compare_policies loads are tracked.
+data/processed/simulations/*.zip
+!data/processed/simulations/best_model_no_vol.zip
+!data/processed/simulations/best_model_vol.zip
 data/processed/simulations/tb_logs/
 data/processed/simulations/evaluations.npz
 
