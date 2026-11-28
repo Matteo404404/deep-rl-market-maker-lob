@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import random
 
 import numpy as np
@@ -35,10 +36,12 @@ def make_env(cfg: dict, seed: int, use_vol: bool) -> MarketMakingEnv:
     )
 
 
-def main(config_path: str) -> None:
+def main(config_path: str, no_vol: bool = False) -> None:
     cfg  = load_config(config_path)
     seed = cfg["training"]["seed"]
-    use_vol = cfg["env"]["use_vol_features"]
+    use_vol = cfg["env"]["use_vol_features"] and not no_vol
+    tag = "vol" if use_vol else "no_vol"
+    save_dir = "data/processed/simulations"
 
     random.seed(seed)
     np.random.seed(seed)
@@ -56,7 +59,7 @@ def main(config_path: str) -> None:
         exploration_final_eps  = cfg["agent"]["exploration_final_eps"],
         target_update_interval = cfg["agent"]["target_update_interval"],
         learning_starts        = cfg["agent"].get("learning_starts", 2000),
-        tensorboard_log = "data/processed/simulations/tb_logs",
+        tensorboard_log = f"{save_dir}/tb_logs",
         seed            = seed,
     )
 
@@ -64,14 +67,20 @@ def main(config_path: str) -> None:
         total_timesteps = cfg["training"]["total_timesteps"],
         eval_env        = eval_env,
         eval_freq       = cfg["training"]["eval_freq"],
-        save_dir        = "data/processed/simulations",
+        save_dir        = save_dir,
     )
-    agent.save("data/processed/simulations/dqn_mm_final")
-    print("Training complete, model saved to data/processed/simulations/dqn_mm_final")
+    # EvalCallback always writes best_model.zip; rename it to the name compare_policies loads.
+    best = f"{save_dir}/best_model.zip"
+    if os.path.exists(best):
+        os.replace(best, f"{save_dir}/best_model_{tag}.zip")
+    agent.save(f"{save_dir}/dqn_mm_{tag}_final")
+    print(f"Training complete: {save_dir}/best_model_{tag}.zip, {save_dir}/dqn_mm_{tag}_final.zip")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/dqn_default.yaml")
+    parser.add_argument("--no-vol", action="store_true",
+                        help="train without the volatility features in the observation")
     args = parser.parse_args()
-    main(args.config)
+    main(args.config, args.no_vol)
