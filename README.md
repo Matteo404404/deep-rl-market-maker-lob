@@ -2,6 +2,9 @@
 
 A DQN agent (Stable-Baselines3) that adjusts the spread and skew of Avellaneda-Stoikov quotes on a simulated single-asset limit order book, evaluated against the plain Avellaneda-Stoikov (AS) policy. Everything runs on synthetic data; no market data is needed.
 
+![Pipeline from the synthetic order book to Avellaneda-Stoikov and two DQN agents, multi-seed evaluation and the reported result](docs/diagram.png)
+*How it works, as of 17 Dec 2026. Source: [docs/diagram.html](docs/diagram.html).*
+
 ## Result
 
 From `data/processed/simulations/compare_results.json`: one episode per seed (up to 300 steps; it ends early if inventory passes 10), 50 seeds, using the two tracked models. Values are means across seeds (PnL std is across seeds).
